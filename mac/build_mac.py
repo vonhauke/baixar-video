@@ -2,15 +2,15 @@
 """
 build_mac.py
 
-Gera "SnapYou.app" a partir de ../app_baixar_video.pyw. O ffmpeg e o ffprobe
-(instalados via "brew install ffmpeg") vao embutidos, entao o app roda em
-qualquer Mac sem precisar instalar Python, yt-dlp ou ffmpeg.
+Gera "SnapYou.app" a partir de ../app_baixar_video.pyw. O ffmpeg (pacote
+imageio-ffmpeg) e o Deno vao embutidos, entao o app roda em qualquer Mac sem
+precisar instalar Python, yt-dlp, Deno ou ffmpeg.
 
 So funciona rodando no proprio Mac (o PyInstaller nao faz build cruzado).
 
 Uso:
     cd mac
-    pip3 install pyinstaller "yt-dlp[default]" deno customtkinter pillow
+    pip3 install pyinstaller "yt-dlp[default]" deno imageio-ffmpeg customtkinter pillow
     python3 build_mac.py
 
 Depois, copie "dist/SnapYou.app" para a pasta Aplicativos.
@@ -19,6 +19,7 @@ Depois, copie "dist/SnapYou.app" para a pasta Aplicativos.
 import os
 import shutil
 import sys
+import tempfile
 
 if sys.platform != "darwin":
     sys.exit("build_mac.py so roda no macOS. No Windows, use build_exe.py.")
@@ -35,8 +36,17 @@ except ImportError:
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
 
-ffmpeg_exe = shutil.which("ffmpeg")
-ffprobe_exe = shutil.which("ffprobe")
+# ffmpeg pronto, do pacote imageio-ffmpeg: nao depende do Homebrew e roda em
+# Macs mais antigos. O pacote nao traz o ffprobe; o yt-dlp usa o ffmpeg no lugar.
+try:
+    from imageio_ffmpeg import get_ffmpeg_exe
+except ImportError:
+    raise SystemExit("Falta um pacote. Rode: python3 -m pip install imageio-ffmpeg")
+
+# o app procura um arquivo chamado "ffmpeg", e o do pacote tem outro nome
+ffmpeg_exe = os.path.join(tempfile.mkdtemp(), "ffmpeg")
+shutil.copy2(get_ffmpeg_exe(), ffmpeg_exe)
+os.chmod(ffmpeg_exe, 0o755)
 
 args = [
     os.path.join(RAIZ, "app_baixar_video.pyw"),
@@ -54,14 +64,7 @@ args = [
     "--collect-all", "customtkinter",
 ]
 
-if ffmpeg_exe:
-    args += ["--add-binary", f"{ffmpeg_exe}:ffmpeg"]
-else:
-    print("AVISO: ffmpeg nao encontrado no PATH (rode 'brew install ffmpeg') - "
-          "o app vai depender do ffmpeg instalado na maquina.")
-
-if ffprobe_exe:
-    args += ["--add-binary", f"{ffprobe_exe}:ffmpeg"]
+args += ["--add-binary", f"{ffmpeg_exe}:ffmpeg"]
 
 args += ["--add-binary", f"{find_deno_bin()}:deno"]
 

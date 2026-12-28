@@ -19,6 +19,7 @@ permissions:
 env:
   PYINSTALLER: "6.22.2"
   DENO: "2.9.10"
+  IMAGEIO_FFMPEG: "0.8.2"
 
 jobs:
   windows:
@@ -91,11 +92,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # O ffmpeg do Homebrew exige o macOS em que foi compilado, entao o
-        # servidor escolhido define a versao minima do app. "macos_minimo" e
-        # o que prometemos nas notas da release; o teste falha se passar disso.
+        # "macos_minimo" e o que prometemos nas notas da release; o teste falha
+        # se algum arquivo embutido exigir um macOS mais novo que isso.
         include:
-          - runner: macos-14
+          - runner: macos-15
             sufixo: AppleSilicon
             macos_minimo: "14.0"
           - runner: macos-15-intel
@@ -110,20 +110,14 @@ jobs:
         with:
           python-version: "3.13"
 
-      # mac/build_mac.py embute o ffmpeg e o ffprobe achados no PATH
-      - name: ffmpeg (Homebrew)
-        run: |
-          brew install ffmpeg
-          ffmpeg -version | head -1
-
       - name: Dependencias
-        run: python -m pip install pyinstaller==${{ env.PYINSTALLER }} pillow "yt-dlp[default]" deno==${{ env.DENO }} customtkinter
+        run: python -m pip install pyinstaller==${{ env.PYINSTALLER }} pillow "yt-dlp[default]" deno==${{ env.DENO }} customtkinter imageio-ffmpeg==${{ env.IMAGEIO_FFMPEG }}
 
       - name: Gerar o .app
         run: python mac/build_mac.py
 
-      # Abre o app, espera, e confere que o ffmpeg embutido nao depende de
-      # bibliotecas do Homebrew (que um Mac sem Homebrew nao tem).
+      # Abre o app, espera, e confere que o ffmpeg embutido converte MP3 e MP4
+      # sem depender de bibliotecas do Homebrew (que um Mac comum nao tem).
       - name: Teste de abertura e do ffmpeg embutido
         run: |
           mac/dist/SnapYou.app/Contents/MacOS/SnapYou &
@@ -134,23 +128,21 @@ jobs:
           echo "Arquivos extraidos em: $MEI"
           ls -la "$MEI/ffmpeg" || { echo "pasta ffmpeg nao encontrada dentro do app"; exit 1; }
           FALHA=0
-          echo "--- caminhos de busca (LC_RPATH) do ffmpeg embutido ---"
-          otool -l "$MEI/ffmpeg/ffmpeg" | grep -A2 LC_RPATH || echo "(nenhum)"
-          # O que importa e de onde o ffmpeg carrega as bibliotecas de verdade:
-          # elas tem de vir de dentro do app, nao do Homebrew.
-          echo "--- bibliotecas que o ffmpeg embutido carrega ---"
+          # O ffmpeg so pode carregar bibliotecas do proprio macOS ou do app.
           if ! DYLD_PRINT_LIBRARIES=1 "$MEI/ffmpeg/ffmpeg" -version > "$RUNNER_TEMP/ffmpeg_libs.txt" 2>&1; then
             cat "$RUNNER_TEMP/ffmpeg_libs.txt"; echo "ffmpeg embutido nao executa"; FALHA=1
           fi
-          grep -E "\.dylib" "$RUNNER_TEMP/ffmpeg_libs.txt" | grep -v -E "/usr/lib/|/System/" | sed -E 's/^dyld\[[0-9]+\]: //' || true
           if grep -E "\.dylib" "$RUNNER_TEMP/ffmpeg_libs.txt" | grep -q -E "/opt/homebrew|/usr/local/"; then
-            echo "ATENCAO: o ffmpeg embutido esta usando bibliotecas do Homebrew, que um Mac sem Homebrew nao tem"
-            FALHA=1
-          fi
-          if ! grep -q -E "libavcodec" "$RUNNER_TEMP/ffmpeg_libs.txt"; then
-            echo "ATENCAO: nao vi libavcodec ser carregada"; FALHA=1
+            echo "ATENCAO: o ffmpeg embutido esta usando bibliotecas do Homebrew"; FALHA=1
           fi
           grep -m1 "ffmpeg version" "$RUNNER_TEMP/ffmpeg_libs.txt" || true
+          echo "--- conversoes que o app faz (MP3 e MP4) ---"
+          F="$MEI/ffmpeg/ffmpeg"
+          "$F" -v error -f lavfi -i sine=duration=2 -c:a aac "$RUNNER_TEMP/som.m4a" || FALHA=1
+          "$F" -v error -i "$RUNNER_TEMP/som.m4a" -c:a libmp3lame -q:a 0 "$RUNNER_TEMP/som.mp3" || FALHA=1
+          "$F" -v error -f lavfi -i testsrc=duration=2:size=320x240 -c:v mpeg4 "$RUNNER_TEMP/video.mp4" || FALHA=1
+          "$F" -v error -i "$RUNNER_TEMP/video.mp4" -i "$RUNNER_TEMP/som.m4a" -c copy "$RUNNER_TEMP/junto.mp4" || FALHA=1
+          ls -la "$RUNNER_TEMP/som.mp3" "$RUNNER_TEMP/junto.mp4" || FALHA=1
           echo "--- interpretador de JavaScript embutido ---"
           DENO="$MEI/deno/deno"
           if [ "$("$DENO" eval 'console.log(6*7)')" != "42" ]; then

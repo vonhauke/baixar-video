@@ -55,18 +55,18 @@ pasta, ajuste `FFMPEG_BIN` no início do `build_exe.py`.
 Só funciona rodando no próprio Mac (o PyInstaller não faz build cruzado).
 
 ```
-brew install python ffmpeg
+brew install python
 cd mac
-pip3 install pyinstaller pillow "yt-dlp[default]" deno customtkinter
+pip3 install pyinstaller pillow "yt-dlp[default]" deno imageio-ffmpeg customtkinter
 python3 build_mac.py
 ```
 
-O script usa o `ffmpeg`/`ffprobe` do Homebrew (achados no PATH), empacota tudo
+O script embute o `ffmpeg` do pacote `imageio-ffmpeg` e o Deno, empacota tudo
 com PyInstaller e deixa o resultado em `mac/dist/SnapYou.app`, copiando também
 para a Área de Trabalho. Sem build, dá pra rodar direto o código-fonte:
 
 ```
-brew install python ffmpeg
+brew install python ffmpeg deno
 pip3 install "yt-dlp[default]" customtkinter pillow
 python3 app_baixar_video.pyw
 ```
@@ -77,7 +77,7 @@ python3 app_baixar_video.pyw
 |---|---|
 | `app_baixar_video.pyw` | Código do aplicativo (a janela), comum a Windows e Mac. |
 | `build_exe.py` | Gera o `.exe` (Windows) com o ffmpeg embutido. |
-| `mac/build_mac.py` | Gera o `.app` (Mac) com o ffmpeg do Homebrew embutido. |
+| `mac/build_mac.py` | Gera o `.app` (Mac) com o ffmpeg e o Deno embutidos. |
 | `gerar_icone.py` | Recria os ícones (`.ico`, `.icns` e `.png`). |
 | `icone.ico` / `icone.icns` | Ícone do aplicativo (seta âmbar sobre grafite) no Windows / no Mac. |
 | `icone.png` | Ícone em 1024 px, para usos gerais. |
