@@ -86,6 +86,19 @@ def resource_path(rel):
     return os.path.join(base, rel)
 
 
+def opcoes_youtube():
+    """O YouTube as vezes barra pedidos anonimos ("Sign in to confirm you're not
+    a bot"). O cliente "web_embedded" (o player incorporado em outros sites)
+    costuma passar, mas precisa de um interpretador de JavaScript e do pacote
+    yt-dlp-ejs. O Deno vai embutido no aplicativo; rodando pelo codigo-fonte,
+    vale o Deno ou o Node instalado no computador."""
+    deno = resource_path(os.path.join("deno", "deno.exe" if sys.platform == "win32" else "deno"))
+    return {
+        "extractor_args": {"youtube": {"player_client": ["default", "web_embedded"]}},
+        "js_runtimes": {"deno": {"path": deno} if os.path.isfile(deno) else {}, "node": {}},
+    }
+
+
 def ffmpeg_dir():
     """Pasta com o ffmpeg embarcado no executavel. Se nao houver, retorna None
     e o yt-dlp tenta achar o ffmpeg no PATH do sistema."""
@@ -352,6 +365,7 @@ def buscar_info(url, busca_id, msg_queue, modo):
         "quiet": True,
         "no_warnings": True,
         "ignoreerrors": False,
+        **opcoes_youtube(),
     }
     try:
         with yt_dlp.YoutubeDL(opcoes) as ydl:
@@ -407,6 +421,9 @@ def baixar(url, pasta_saida, msg_queue, modo):
                 "total": total,
                 "velocidade": d.get("speed"),
                 "eta": d.get("eta"),
+                # videos entregues em pedacos (HLS) nao informam o tamanho real
+                "pedacos": None if d.get("total_bytes") else (
+                    d.get("fragment_index"), d.get("fragment_count")),
             }))
         elif status == "finished":
             msg_queue.put(("progresso", 100))
@@ -454,6 +471,7 @@ def baixar(url, pasta_saida, msg_queue, modo):
             "no_warnings": True,
             "ignoreerrors": False,
         }
+    opcoes.update(opcoes_youtube())
     ff = ffmpeg_dir()
     if ff:
         opcoes["ffmpeg_location"] = ff
@@ -856,6 +874,11 @@ class App(ctk.CTk):
         vistos = sum(t for _, t in self._fluxos.values())
         total = max((self.info or {}).get("tamanho") or 0, vistos)
         fracao = min(baixado / total, 1.0) if total else 0.0
+        feitos, quantos = d.get("pedacos") or (None, None)
+        if quantos and len(self._fluxos) == 1:
+            # a estimativa de tamanho oscila; contar pedacos nao volta atras
+            fracao = min((feitos or 0) / quantos, 1.0)
+            total = baixado / fracao if fracao else 0
         self.barra.set(fracao)
         self.lbl_pct.configure(text=f"{int(fracao * 100)}%")
         self.lbl_vel.configure(text=formatar_velocidade(d["velocidade"]))

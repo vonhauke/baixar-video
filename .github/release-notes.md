@@ -10,7 +10,7 @@ Baixe vídeos (MP4) ou só o áudio (MP3) do YouTube e de outros sites: é só c
 
 Não sabe qual é o seu Mac? Clique na maçã () → **Sobre Este Mac**. Se aparecer "Chip", use o *AppleSilicon*; se aparecer "Processador" com a palavra Intel, use o *Intel*. A mesma tela mostra a versão do macOS.
 
-Não precisa instalar nada: o ffmpeg já vai dentro do aplicativo.
+Não precisa instalar nada: o ffmpeg e o Deno já vão dentro do aplicativo.
 
 ## Na primeira vez que abrir
 
@@ -23,7 +23,16 @@ O aplicativo não é assinado, então o sistema pede uma confirmação.
   xattr -dr com.apple.quarantine /Applications/SnapYou.app
   ```
 
-## Novidades
+## Novidades na 2.1
+
+- Corrigido: vídeos do YouTube que falhavam com "Sign in to confirm you're not a bot"
+- Motor de download atualizado (yt-dlp)
+- Barra de progresso sem voltar para trás em vídeos entregues em pedaços
+- Os arquivos ficaram maiores porque agora levam o Deno, necessário para o YouTube
+
+O YouTube muda com frequência. Alguns vídeos ainda podem ser bloqueados, em especial os que não permitem exibição em outros sites.
+
+## O que veio na 2.0
 
 - Novo nome e visual: **SnapYou**
 - Cartão com miniatura, título, duração e melhor qualidade antes de baixar

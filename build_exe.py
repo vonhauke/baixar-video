@@ -16,6 +16,13 @@ import os
 import shutil
 import PyInstaller.__main__
 
+# Deno e yt-dlp-ejs sao necessarios para o YouTube; sem eles o app sairia quebrado.
+try:
+    import yt_dlp_ejs  # noqa: F401
+    from deno import find_deno_bin
+except ImportError:
+    raise SystemExit('Falta um pacote. Rode: python -m pip install --upgrade "yt-dlp[default]" deno')
+
 AQUI = os.path.dirname(os.path.abspath(__file__))
 FFMPEG_BIN = r"C:\ffmpeg\bin"
 
@@ -46,6 +53,7 @@ args = [
     "--icon", "icone.ico",
     "--add-data", "icone.ico;.",
     "--collect-all", "yt_dlp",
+    "--collect-all", "yt_dlp_ejs",
     "--collect-all", "customtkinter",
 ]
 
@@ -56,6 +64,8 @@ else:
 
 if os.path.isfile(ffprobe_exe):
     args += ["--add-binary", f"{ffprobe_exe};ffmpeg"]
+
+args += ["--add-binary", f"{find_deno_bin()};deno"]
 
 print("Gerando o executavel (pode levar alguns minutos)...\n")
 PyInstaller.__main__.run(args)

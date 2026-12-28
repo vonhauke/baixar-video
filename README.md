@@ -29,17 +29,19 @@ Cole o link, confira o vídeo encontrado e clique em **Baixar vídeo**.
 
 ## Rodar pelo código-fonte
 
-Requisitos: Python 3.10+ e [ffmpeg](https://ffmpeg.org/download.html) no PATH.
+Requisitos: Python 3.10+ e [ffmpeg](https://ffmpeg.org/download.html) no PATH. Para o
+YouTube, instale também o [Node.js](https://nodejs.org) ou o [Deno](https://deno.com):
+sem um deles, alguns vídeos falham com "Sign in to confirm you're not a bot".
 
 ```
-pip install yt-dlp customtkinter pillow
+pip install "yt-dlp[default]" customtkinter pillow
 python app_baixar_video.pyw
 ```
 
 ## Gerar o .exe (Windows)
 
 ```
-pip install pyinstaller pillow yt-dlp customtkinter
+pip install pyinstaller pillow "yt-dlp[default]" deno customtkinter
 python build_exe.py
 ```
 
@@ -55,7 +57,7 @@ Só funciona rodando no próprio Mac (o PyInstaller não faz build cruzado).
 ```
 brew install python ffmpeg
 cd mac
-pip3 install pyinstaller pillow yt-dlp customtkinter
+pip3 install pyinstaller pillow "yt-dlp[default]" deno customtkinter
 python3 build_mac.py
 ```
 
@@ -65,7 +67,7 @@ para a Área de Trabalho. Sem build, dá pra rodar direto o código-fonte:
 
 ```
 brew install python ffmpeg
-pip3 install yt-dlp customtkinter pillow
+pip3 install "yt-dlp[default]" customtkinter pillow
 python3 app_baixar_video.pyw
 ```
 
@@ -100,7 +102,7 @@ Para só testar o build sem publicar, use **Actions → Release → Run workflow
 Os sites mudam com frequência e o yt-dlp precisa acompanhar. Atualize e gere o `.exe` de novo:
 
 ```
-python -m pip install --upgrade yt-dlp
+python -m pip install --upgrade "yt-dlp[default]" deno
 python build_exe.py
 ```
 

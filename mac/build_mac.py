@@ -10,7 +10,7 @@ So funciona rodando no proprio Mac (o PyInstaller nao faz build cruzado).
 
 Uso:
     cd mac
-    pip3 install pyinstaller yt-dlp customtkinter pillow
+    pip3 install pyinstaller "yt-dlp[default]" deno customtkinter pillow
     python3 build_mac.py
 
 Depois, copie "dist/SnapYou.app" para a pasta Aplicativos.
@@ -24,6 +24,13 @@ if sys.platform != "darwin":
     sys.exit("build_mac.py so roda no macOS. No Windows, use build_exe.py.")
 
 import PyInstaller.__main__
+
+# Deno e yt-dlp-ejs sao necessarios para o YouTube; sem eles o app sairia quebrado.
+try:
+    import yt_dlp_ejs  # noqa: F401
+    from deno import find_deno_bin
+except ImportError:
+    raise SystemExit('Falta um pacote. Rode: python -m pip install --upgrade "yt-dlp[default]" deno')
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
@@ -43,6 +50,7 @@ args = [
     "--specpath", AQUI,
     "--icon", os.path.join(RAIZ, "icone.icns"),
     "--collect-all", "yt_dlp",
+    "--collect-all", "yt_dlp_ejs",
     "--collect-all", "customtkinter",
 ]
 
@@ -54,6 +62,8 @@ else:
 
 if ffprobe_exe:
     args += ["--add-binary", f"{ffprobe_exe}:ffmpeg"]
+
+args += ["--add-binary", f"{find_deno_bin()}:deno"]
 
 print("Gerando o aplicativo (pode levar alguns minutos)...\n")
 PyInstaller.__main__.run(args)
